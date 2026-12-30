@@ -11,63 +11,105 @@
 
 <body>
   <main>
-    <header><img src="photos/logo.png" alt="Gecko logo">
-      <h1>Budget ledger</h1>
-    </header>
-    <p id="msg" role="status"></p>
-    <form id="auth" hidden>
-      <section>
-        <h2>Sign in</h2><input name="email" type="email" placeholder="Email" required><input name="password"
-          type="password" placeholder="Password for this app (8+ characters)" minlength="8" required>
-        <button value="in">Sign in</button> <button value="up">Create account</button>
-      </section>
-    </form>
-    <div id="app" hidden>
-      <div class="row"><input type="month" id="month" aria-label="Month"><select id="currency"
-          aria-label="Currency"></select></div>
-      <section>
-        <h2>Dashboard</h2>
-        <dl id="totals"></dl>
-      </section>
-      <section>
-        <h2>Income, spending and balance</h2>
-        <div id="flow"></div>
-      </section>
-      <section>
-        <h2>Spending by category</h2>
-        <div id="cats"></div>
-      </section>
-      <section>
-        <h2>Savings targets</h2>
-        <div id="goals"></div>
-      </section>
-      <section>
-        <h2 id="formTitle">Add transaction</h2>
-        <form id="tx"><select name="cat" aria-label="Category"></select>
-          <input name="amount" type="number" step="0.01" min="0.01" placeholder="Amount" required><input name="date"
-            type="date" required><input name="description" placeholder="Description (optional)" maxlength="80">
-          <button>Save</button> <button type="reset">Clear</button>
-        </form>
-      </section>
-      <section>
-        <h2>Transactions</h2><select id="filter" aria-label="Filter by category"></select>
-        <div id="list"></div>
-      </section>
-      <section>
-        <h2>Budgets and targets (per month)</h2>
-        <div id="budgets"></div>
-        <div class="row"><input id="newName" placeholder="New custom name" maxlength="80"><button data-new="custom">Add
-            expense</button><button data-new="goals">Add goal</button></div>
-      </section>
-      <section>
-        <h2>Backup and restore</h2><textarea id="backup" rows="5" aria-label="Backup text"></textarea>
-        <button id="copy">Copy backup</button> <button id="restore">Restore from text</button>
-      </section>
+    <section id="cover" class="cover">
+      <img class="cover-logo" src="photos/logo.png" alt="Budget ledger gecko logo">
+      <p class="eyebrow">A clearer view of your money</p>
+      <h1>Make your budget<br>work for you.</h1>
+      <p class="cover-summary">Budget ledger helps you keep track of income, everyday spending, and savings goals in one
+        simple place.</p>
+      <ul class="cover-features">
+        <li>See your monthly balance at a glance</li>
+        <li>Understand where your money goes</li>
+        <li>Set budgets and savings targets</li>
+      </ul>
+      <button id="getStarted" class="get-started">Get started <span aria-hidden="true">→</span></button>
+      <p class="cover-note">Your personal budget, organized and easy to follow.</p>
+    </section>
+    <div id="workspace" hidden>
+      <header><img src="photos/logo.png" alt="Gecko logo">
+        <h1>Budget ledger</h1>
+      </header>
+      <p id="msg" role="status"></p>
+      <form id="auth" hidden>
+        <section>
+          <h2>Sign in</h2><input name="email" type="email" placeholder="Email" required><input name="password"
+            type="password" placeholder="Password for this app (8+ characters)" minlength="8" required>
+          <button value="in">Sign in</button> <button value="up">Create account</button>
+        </section>
+      </form>
+      <div id="app" hidden>
+        <div class="row"><input type="month" id="month" aria-label="Month"><select id="currency"
+            aria-label="Currency"></select></div>
+        <section class="budget-card" aria-labelledby="budgetTitle">
+          <div class="budget-card-heading">
+            <div>
+              <p class="budget-kicker">MONTHLY BUDGET</p>
+              <h2 id="budgetTitle">Budget remaining</h2>
+            </div>
+            <div class="budget-entry">
+              <label for="monthlyBudget">Set your budget</label>
+              <input id="monthlyBudget" type="number" min="0" max="999999999999.99" step="0.01"
+                placeholder="Amount">
+            </div>
+          </div>
+          <p id="budgetRemaining" class="budget-remaining" aria-live="polite">Set a budget to get started</p>
+          <div id="budgetProgress" class="budget-progress" role="progressbar" aria-label="Monthly budget used"
+            aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <i></i>
+          </div>
+          <p id="budgetSummary" class="budget-summary">Expenses and savings reduce your budget for the selected month.</p>
+          <p class="budget-note">The same budget amount applies each month; usage follows the selected month.</p>
+        </section>
+        <section>
+          <h2>Dashboard</h2>
+          <dl id="totals"></dl>
+        </section>
+        <section>
+          <h2>Income, spending and balance</h2>
+          <div id="flow"></div>
+        </section>
+        <section>
+          <h2>Spending by category</h2>
+          <div id="cats"></div>
+        </section>
+        <section>
+          <h2>Savings targets</h2>
+          <div id="goals"></div>
+        </section>
+        <section>
+          <h2 id="formTitle">Add transaction</h2>
+          <form id="tx"><select name="cat" aria-label="Category"></select>
+            <input name="amount" type="number" step="0.01" min="0.01" placeholder="Amount" required><input name="date"
+              type="date" required><input name="description" placeholder="Description (optional)" maxlength="80">
+            <button>Save</button> <button type="reset">Clear</button>
+          </form>
+        </section>
+        <section>
+          <h2>Transactions</h2><select id="filter" aria-label="Filter by category"></select>
+          <div id="list"></div>
+        </section>
+        <section>
+          <h2>Category budgets and savings targets</h2>
+          <div id="budgets"></div>
+          <div class="row"><input id="newName" placeholder="New custom name" maxlength="80"><button
+              data-new="custom">Add
+              expense</button><button data-new="goals">Add goal</button></div>
+        </section>
+        <section>
+          <h2>Backup and restore</h2><textarea id="backup" rows="5" aria-label="Backup text"></textarea>
+          <button id="copy">Copy backup</button> <button id="restore">Restore from text</button>
+        </section>
+      </div>
     </div>
   </main>
   <script src="calc.js"></script>
   <script>
     const $ = id => document.getElementById(id), F = $('tx');
+    $('getStarted').onclick = () => {
+      $('cover').hidden = true;
+      $('workspace').hidden = false;
+      if (!data) $('auth').hidden = false;
+    };
     const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
     let data, token = sessionStorage.getItem('token'), editing = null;
     const now = new Date(), today = new Date(now - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
@@ -88,10 +130,20 @@
     const bar = (label, value, max, cls = '', cat = '') => `<div class="${cat ? 'pick' : ''}" data-cat="${esc(cat)}"><div class="row"><span>${esc(label)}</span><b>${money(value)}</b></div><div class="bar"><i class="${cls}" style="width:${max > 0 ? Math.min(100, Math.abs(value) / max * 100) : 0}%"></i></div></div>`;
     function render() {
       const s = data.settings, month = data.transactions.filter(t => t.date.startsWith($('month').value));
-      const r = summarise(month, s.budgets), expenses = [...EXPENSE, ...s.custom];
+      const r = summarise(month, s.budgets, s.monthlyBudget), expenses = [...EXPENSE, ...s.custom];
       $('currency').value = s.currency;
       $('totals').innerHTML = [['Total income', money(r.income)], ['Total expenditure', money(r.spent)], ['Remaining balance', money(r.balance), r.balance < 0], ['Savings rate', r.rate === null ? 'No income yet' : +r.rate.toFixed(2) + '%', r.rate < 0], ['Put into savings goals', money(r.saved)], ['Over budget', r.over.map(esc).join(', ') || 'None', r.over.length]]
         .map(([k, v, bad]) => `<dt>${k}</dt><dd class="${bad ? 'bad' : ''}">${v}</dd>`).join('');
+      $('monthlyBudget').value = s.monthlyBudget || '';
+      $('budgetRemaining').textContent = r.budgetRemaining === null ? 'Set a budget to get started' : money(r.budgetRemaining);
+      $('budgetSummary').textContent = s.monthlyBudget > 0
+        ? `${money(r.budgetUsed)} used of ${money(s.monthlyBudget)} this month`
+        : 'Expenses and savings reduce your budget for the selected month.';
+      const progress = s.monthlyBudget > 0 ? Math.min(100, r.budgetUsed / s.monthlyBudget * 100) : 0;
+      $('budgetProgress').classList.toggle('is-over', r.budgetRemaining !== null && r.budgetRemaining < 0);
+      $('budgetProgress').querySelector('i').style.width = `${progress}%`;
+      $('budgetProgress').setAttribute('aria-valuenow', String(Math.round(progress)));
+      $('budgetProgress').setAttribute('aria-valuetext', $('budgetSummary').textContent);
       const top = Math.max(r.income, r.spent, Math.abs(r.balance));
       $('flow').innerHTML = bar('Income', r.income, top) + bar('Expenditure', r.spent, top, 'save') + bar('Balance', r.balance, top, r.balance < 0 ? 'bad' : '');
       const spent = expenses.filter(c => r.by[c]), max = Math.max(0, ...spent.map(c => r.by[c]));
@@ -119,6 +171,11 @@
     F.onreset = () => { editing = null; $('formTitle').textContent = 'Add transaction'; setTimeout(() => F.date.value = today); };
     $('month').onchange = $('filter').onchange = () => render();
     $('currency').onchange = e => { data.settings.currency = e.target.value; saveSettings(); };
+    $('monthlyBudget').onchange = e => {
+      if (!e.target.reportValidity()) { e.target.value = data.settings.monthlyBudget || ''; return; }
+      data.settings.monthlyBudget = e.target.value === '' ? 0 : Number(e.target.value);
+      saveSettings();
+    };
     $('budgets').onchange = e => { data.settings.budgets[e.target.dataset.budget] = Number(e.target.value); saveSettings(); };
     $('app').onclick = e => {
       const d = e.target.closest('button,[data-cat]')?.dataset; if (!d) return;
