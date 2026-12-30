@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Budget ledger</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="photos/logo.png">
+</head>
+
+<body>
+  <main>
+    <header><img src="photos/logo.png" alt="Gecko logo">
+      <h1>Budget ledger</h1>
+    </header>
+    <p id="msg" role="status"></p>
+    <form id="auth" hidden>
+      <section>
+        <h2>Sign in</h2><input name="email" type="email" placeholder="Email" required><input name="password"
+          type="password" placeholder="Password for this app (8+ characters)" minlength="8" required>
+        <button value="in">Sign in</button> <button value="up">Create account</button>
+      </section>
+    </form>
+    <div id="app" hidden>
+      <div class="row"><input type="month" id="month" aria-label="Month"><select id="currency"
+          aria-label="Currency"></select></div>
+      <section>
+        <h2>Dashboard</h2>
+        <dl id="totals"></dl>
+      </section>
+      <section>
+        <h2>Income, spending and balance</h2>
+        <div id="flow"></div>
+      </section>
+      <section>
+        <h2>Spending by category</h2>
+        <div id="cats"></div>
+      </section>
+      <section>
+        <h2>Savings targets</h2>
+        <div id="goals"></div>
+      </section>
+      <section>
+        <h2 id="formTitle">Add transaction</h2>
+        <form id="tx"><select name="cat" aria-label="Category"></select>
+          <input name="amount" type="number" step="0.01" min="0.01" placeholder="Amount" required><input name="date"
+            type="date" required><input name="description" placeholder="Description (optional)" maxlength="80">
+          <button>Save</button> <button type="reset">Clear</button>
+        </form>
+      </section>
+      <section>
+        <h2>Transactions</h2><select id="filter" aria-label="Filter by category"></select>
+        <div id="list"></div>
+      </section>
+      <section>
+        <h2>Budgets and targets (per month)</h2>
+        <div id="budgets"></div>
+        <div class="row"><input id="newName" placeholder="New custom name" maxlength="80"><button data-new="custom">Add
+            expense</button><button data-new="goals">Add goal</button></div>
+      </section>
+      <section>
+        <h2>Backup and restore</h2><textarea id="backup" rows="5" aria-label="Backup text"></textarea>
+        <button id="copy">Copy backup</button> <button id="restore">Restore from text</button>
+      </section>
+    </div>
+  </main>
+  <script src="calc.js"></script>
+  <script>
+    const $ = id => document.getElementById(id), F = $('tx');
+    const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+    let data, token = sessionStorage.getItem('token'), editing = null;
+    const now = new Date(), today = new Date(now - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    $('month').value = today.slice(0, 7); F.date.value = today;
+    $('currency').innerHTML = CURRENCIES.map(c => `<option>${c}</option>`).join('');
+    const money = n => new Intl.NumberFormat('en', { style: 'currency', currency: data.settings.currency }).format(n);
+    const say = (m, bad) => { $('msg').textContent = m; $('msg').className = bad ? 'bad' : ''; };
+    async function api(path, method = 'GET', body) {
+      const r = await fetch('/api/' + path, { method, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: body && JSON.stringify(body) });
+      const j = await r.json().catch(() => ({ error: 'The server did not respond properly.' }));
+      if (r.status === 401) { $('app').hidden = true; $('auth').hidden = false; }
+      if (!r.ok) throw Error(j.error);
+      return j;
+    }
+    async function load() { data = await api('data'); $('auth').hidden = true; $('app').hidden = false; render(); }
+    async function run(fn, good = '') { try { await fn(); say(good); } catch (e) { say(e.message, true); } }
+    const change = (path, method, body, good) => run(async () => { await api(path, method, body); await load(); }, good);
+    const bar = (label, value, max, cls = '', cat = '') => `<div class="${cat ? 'pick' : ''}" data-cat="${esc(cat)}"><div class="row"><span>${esc(label)}</span><b>${money(value)}</b></div><div class="bar"><i class="${cls}" style="width:${max > 0 ? Math.min(100, Math.abs(value) / max * 100) : 0}%"></i></div></div>`;
+    function render() {
+      const s = data.settings, month = data.transactions.filter(t => t.date.startsWith($('month').value));
+      const r = summarise(month, s.budgets), expenses = [...EXPENSE, ...s.custom];
+      $('currency').value = s.currency;
+      $('totals').innerHTML = [['Total income', money(r.income)], ['Total expenditure', money(r.spent)], ['Remaining balance', money(r.balance), r.balance < 0], ['Savings rate', r.rate === null ? 'No income yet' : +r.rate.toFixed(2) + '%', r.rate < 0], ['Put into savings goals', money(r.saved)], ['Over budget', r.over.map(esc).join(', ') || 'None', r.over.length]]
+        .map(([k, v, bad]) => `<dt>${k}</dt><dd class="${bad ? 'bad' : ''}">${v}</dd>`).join('');
+      const top = Math.max(r.income, r.spent, Math.abs(r.balance));
+      $('flow').innerHTML = bar('Income', r.income, top) + bar('Expenditure', r.spent, top, 'save') + bar('Balance', r.balance, top, r.balance < 0 ? 'bad' : '');
+      const spent = expenses.filter(c => r.by[c]), max = Math.max(0, ...spent.map(c => r.by[c]));
+      $('cats').innerHTML = spent.map(c => bar(c, r.by[c], max, r.over.includes(c) ? 'bad' : '', c)).join('') || 'No spending this month.';
+      $('goals').innerHTML = s.goals.map(g => { const v = r.by[g] || 0, t = s.budgets[g]; return bar(g, v, t, 'save') + `<p>${t ? `${(v / t * 100).toFixed(1)}% of ${money(t)}` : 'Set a target below.'}</p>`; }).join('') || 'Add a savings goal below.';
+      const groups = [['Income', 'income', INCOME], ['Expenses', 'expense', expenses], ['Savings', 'saving', s.goals]];
+      const keep = F.cat.value, filter = $('filter').value;
+      F.cat.innerHTML = groups.map(([n, k, a]) => `<optgroup label="${n}">${a.map(c => `<option value="${k}|${esc(c)}">${esc(c)}</option>`).join('')}</optgroup>`).join('');
+      if (keep) F.cat.value = keep;
+      $('filter').innerHTML = '<option value="">All categories</option>' + [...INCOME, ...expenses, ...s.goals].map(c => `<option>${esc(c)}</option>`).join('');
+      $('filter').value = filter;
+      list(month);
+      $('budgets').innerHTML = [...expenses, ...s.goals].map(c => `<div class="row"><span>${esc(c)}</span><span class="row"><input type="number" min="0" step="0.01" data-budget="${esc(c)}" value="${s.budgets[c] || ''}" aria-label="Amount for ${esc(c)}">${EXPENSE.includes(c) ? '' : `<button data-drop="${esc(c)}">Remove</button>`}</span></div>`).join('');
+    }
+    function list(month) {
+      const f = $('filter').value;
+      $('list').innerHTML = month.filter(t => !f || t.category === f).sort((a, b) => b.date.localeCompare(a.date)).map(t => `<p class="row"><span>${esc(t.category)}<br><small>${t.date} ${esc(t.description)}</small></span><span><b>${money(t.amount)}</b><br><button data-edit="${t.id}">Edit</button> <button data-del="${t.id}">Delete</button></span></p>`).join('') || '<p>No transactions to show.</p>';
+    }
+    const saveSettings = () => change('settings', 'PUT', data.settings, 'Saved.');
+    F.onsubmit = e => {
+      e.preventDefault(); const [kind, category] = F.cat.value.split('|');
+      change('transactions' + (editing ? '/' + editing : ''), editing ? 'PUT' : 'POST', { kind, category, amount: F.amount.value, date: F.date.value, description: F.description.value }, 'Transaction saved.')
+        .then(() => { if (!$('msg').className) { $('month').value = F.date.value.slice(0, 7); F.reset(); render(); } });
+    };
+    F.onreset = () => { editing = null; $('formTitle').textContent = 'Add transaction'; setTimeout(() => F.date.value = today); };
+    $('month').onchange = $('filter').onchange = () => render();
+    $('currency').onchange = e => { data.settings.currency = e.target.value; saveSettings(); };
+    $('budgets').onchange = e => { data.settings.budgets[e.target.dataset.budget] = Number(e.target.value); saveSettings(); };
+    $('app').onclick = e => {
+      const d = e.target.closest('button,[data-cat]')?.dataset; if (!d) return;
+      const s = data.settings;
+      if (d.cat) { $('filter').value = d.cat; render(); $('filter').scrollIntoView(); }
+      if (d.edit) { const t = data.transactions.find(x => x.id === d.edit); editing = t.id; F.cat.value = t.kind + '|' + t.category; F.amount.value = t.amount; F.date.value = t.date; F.description.value = t.description; $('formTitle').textContent = 'Edit transaction'; F.scrollIntoView(); }
+      if (d.del && confirm('Delete this transaction?')) change('transactions/' + d.del, 'DELETE', null, 'Deleted.');
+      if (d.new) { const n = $('newName').value.trim(); if (!n || [...INCOME, ...EXPENSE, ...s.custom, ...s.goals].includes(n)) return say('Enter a new, unused name.', true); s[d.new].push(n); $('newName').value = ''; saveSettings(); }
+      if (d.drop) { if (data.transactions.some(t => t.category === d.drop)) return say('Delete or move its transactions first.', true); s.custom = s.custom.filter(x => x !== d.drop); s.goals = s.goals.filter(x => x !== d.drop); delete s.budgets[d.drop]; saveSettings(); }
+    };
+    $('copy').onclick = () => run(async () => { $('backup').value = JSON.stringify({ version: 1, ...data }); $('backup').select(); await navigator.clipboard.writeText($('backup').value); }, 'Backup copied.');
+    $('restore').onclick = () => { let b; try { b = JSON.parse($('backup').value); } catch { return say('That text is not a valid backup.', true); } if (confirm('Replace all current data with this backup?')) change('restore', 'POST', b, 'Backup restored.'); };
+    $('auth').onsubmit = e => {
+      e.preventDefault(); const f = e.target; run(async () => {
+        const j = await api('auth', 'POST', { email: f.email.value, password: f.password.value, signup: e.submitter.value === 'up' });
+        if (!j.token) throw Error('Check your email to confirm the account, then sign in.');
+        token = j.token; sessionStorage.setItem('token', token); await load();
+      });
+    };
+    run(async () => { const c = await api('config'); await load(); if (c.demo) say('Demo mode: data is lost when the server restarts. Keep a backup.'); }).then(() => { if (!data) $('auth').hidden = false; });
+  </script>
+</body>
+
+</html>
