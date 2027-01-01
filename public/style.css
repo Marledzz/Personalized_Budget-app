@@ -309,7 +309,7 @@ main {
   }
 }
 
-.budget-card {
+.balance-card {
   padding: 20px;
   border: 0;
   border-radius: 18px;
@@ -318,20 +318,13 @@ main {
   box-shadow: 0 14px 36px rgba(15, 61, 36, .16);
 }
 
-.budget-card h2 {
+.balance-card h2 {
   margin: 0;
   color: #fff;
   font-size: 1.15rem;
 }
 
-.budget-card-heading {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-}
-
-.budget-kicker {
+.balance-kicker {
   margin: 0 0 4px;
   color: #b8e9c2;
   font-size: .75rem;
@@ -339,27 +332,8 @@ main {
   letter-spacing: .12em;
 }
 
-.budget-entry {
-  width: min(44%, 210px);
-}
-
-.budget-entry label {
-  display: block;
-  margin-bottom: 4px;
-  color: #d9f0de;
-  font-size: .82rem;
-}
-
-.budget-entry input {
-  width: 100%;
-  margin: 0;
-  border-color: #d9f0de;
-  color: #123b24;
-  background: #f3fff5;
-}
-
-.budget-remaining {
-  margin: 22px 0 14px;
+.balance-amount {
+  margin: 16px 0 20px;
   font-size: clamp(2rem, 8vw, 3.25rem);
   font-weight: 750;
   letter-spacing: -.04em;
@@ -367,45 +341,153 @@ main {
   font-variant-numeric: tabular-nums;
 }
 
-.budget-progress {
-  height: 10px;
-  overflow: hidden;
-  border-radius: 99px;
-  background: rgba(243, 255, 245, .25);
+.balance-amount.is-negative {
+  color: #ffb1b1;
 }
 
-.budget-progress i {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: #b8e9a1;
-  transition: width .25s ease;
+.balance-breakdown {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
 }
 
-.budget-progress.is-over i {
-  background: #ff9a9a;
+.balance-breakdown p {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid rgba(243, 255, 245, .3);
+  border-radius: 10px;
+  color: #d9f0de;
+  font-size: .85rem;
 }
 
-.budget-summary {
-  margin: 9px 0 0;
-  color: #f3fff5;
-  font-weight: 650;
+.balance-breakdown b {
+  color: #fff;
+  font-size: 1.1rem;
   font-variant-numeric: tabular-nums;
 }
 
-.budget-note {
-  margin: 12px 0 0;
+.balance-note {
+  margin: 14px 0 0;
   color: #c3e3ca;
   font-size: .82rem;
 }
 
-@media (max-width: 440px) {
-  .budget-card-heading {
-    display: block;
-  }
+.summary-layout {
+  display: grid;
+  gap: 14px;
+}
 
-  .budget-entry {
-    width: 100%;
-    margin-top: 16px;
+.summary-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.summary-card {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--go);
+  border-radius: 10px;
+  background: var(--bg);
+}
+
+.summary-card h3 {
+  margin: 0 0 6px;
+  color: var(--ink);
+  font-size: .9rem;
+}
+
+.summary-card p {
+  margin: 0;
+  font-size: clamp(.95rem, 3.6vw, 1.3rem);
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.income-card {
+  border-top-color: var(--go);
+}
+
+.expense-card {
+  border-top-color: var(--bad);
+}
+
+.savings-card {
+  border-top-color: var(--save);
+}
+
+.list-entry {
+  padding: 5px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.list-entry > span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.list-entry input {
+  max-width: 170px;
+}
+
+.summary-details {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.transaction-tabs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 8px;
+  overflow-x: auto;
+}
+
+.transaction-tabs button {
+  flex: 1 0 auto;
+  padding: 7px 12px;
+  border-color: var(--line);
+  color: var(--ink);
+  background: var(--bg);
+}
+
+.transaction-tabs button[aria-pressed="true"] {
+  border-color: var(--go);
+  color: #fff;
+  background: var(--go);
+}
+
+.transaction-row {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.transaction-amount {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.transaction-row.income .transaction-amount > b {
+  color: var(--go);
+}
+
+.transaction-row.expense .transaction-amount > b {
+  color: var(--bad);
+}
+
+.transaction-row.saving .transaction-amount > b {
+  color: var(--save);
+}
+
+@media (max-width: 400px) {
+  .summary-cards {
+    grid-template-columns: 1fr;
   }
 }

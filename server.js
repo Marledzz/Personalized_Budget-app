@@ -23,11 +23,8 @@ function cleanSettings(s = {}) {
   const names = a => [...new Set((Array.isArray(a) ? a : []).map(text).filter(Boolean))].slice(0, 50);
   const budgets = {};
   for (const [k, v] of Object.entries(s.budgets || {})) if (Number(v) > 0 && Number(v) < 1e12) budgets[text(k)] = Number(v);
-  const monthlyBudget = Number(s.monthlyBudget ?? s.monthlyIncome);
   return { currency: CURRENCIES.includes(s.currency) ? s.currency : 'NGN',
-    custom: names(s.custom), goals: names(s.goals), budgets,
-    monthlyBudget: Number.isFinite(monthlyBudget) && monthlyBudget > 0 && monthlyBudget < 1e12
-      ? Math.round(monthlyBudget * 100) / 100 : 0 };
+    custom: names(s.custom), goals: names(s.goals), budgets };
 }
 
 // Demo store: held in memory, lost on restart

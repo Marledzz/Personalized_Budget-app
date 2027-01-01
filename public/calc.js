@@ -14,7 +14,7 @@
     const n = Number(v);
     return Number.isFinite(n) ? Math.round(n * 100) : 0;
   };
-  function summarise(list, budgets = {}, monthlyBudget = 0) {
+  function summarise(list, budgets = {}) {
     let income = 0,
       spent = 0,
       saved = 0;
@@ -40,8 +40,6 @@
       spent: spent / 100,
       saved: saved / 100,
       balance: (income - spent) / 100,
-      budgetUsed: (spent + saved) / 100,
-      budgetRemaining: monthlyBudget > 0 ? (Math.round(monthlyBudget * 100) - spent - saved) / 100 : null,
       rate: income > 0 ? ((income - spent) / income) * 100 : null,
       by,
       over,

@@ -40,29 +40,19 @@
       <div id="app" hidden>
         <div class="row"><input type="month" id="month" aria-label="Month"><select id="currency"
             aria-label="Currency"></select></div>
-        <section class="budget-card" aria-labelledby="budgetTitle">
-          <div class="budget-card-heading">
-            <div>
-              <p class="budget-kicker">MONTHLY BUDGET</p>
-              <h2 id="budgetTitle">Budget remaining</h2>
-            </div>
-            <div class="budget-entry">
-              <label for="monthlyBudget">Set your budget</label>
-              <input id="monthlyBudget" type="number" min="0" max="999999999999.99" step="0.01"
-                placeholder="Amount">
-            </div>
+        <section class="balance-card" aria-labelledby="balanceTitle">
+          <p class="balance-kicker">MONTHLY OVERVIEW</p>
+          <h2 id="balanceTitle">Current balance</h2>
+          <p id="balanceAmount" class="balance-amount" aria-live="polite"></p>
+          <div class="balance-breakdown">
+            <p>Income <b id="balanceIncome"></b></p>
+            <p>Expenses <b id="balanceExpenses"></b></p>
           </div>
-          <p id="budgetRemaining" class="budget-remaining" aria-live="polite">Set a budget to get started</p>
-          <div id="budgetProgress" class="budget-progress" role="progressbar" aria-label="Monthly budget used"
-            aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-            <i></i>
-          </div>
-          <p id="budgetSummary" class="budget-summary">Expenses and savings reduce your budget for the selected month.</p>
-          <p class="budget-note">The same budget amount applies each month; usage follows the selected month.</p>
+          <p class="balance-note">Balance is income minus expenses for the selected month. Savings are tracked separately.</p>
         </section>
         <section>
           <h2>Dashboard</h2>
-          <dl id="totals"></dl>
+          <div id="totals" class="summary-layout"></div>
         </section>
         <section>
           <h2>Income, spending and balance</h2>
@@ -85,15 +75,34 @@
           </form>
         </section>
         <section>
-          <h2>Transactions</h2><select id="filter" aria-label="Filter by category"></select>
+          <h2>Transactions</h2>
+          <div id="transactionTabs" class="transaction-tabs" aria-label="Filter transactions by type">
+            <button type="button" data-kind="all" aria-pressed="true">All</button>
+            <button type="button" data-kind="income" aria-pressed="false">Income</button>
+            <button type="button" data-kind="expense" aria-pressed="false">Expenses</button>
+            <button type="button" data-kind="saving" aria-pressed="false">Savings</button>
+          </div>
+          <select id="filter" aria-label="Filter by category"></select>
           <div id="list"></div>
         </section>
         <section>
-          <h2>Category budgets and savings targets</h2>
-          <div id="budgets"></div>
-          <div class="row"><input id="newName" placeholder="New custom name" maxlength="80"><button
-              data-new="custom">Add
-              expense</button><button data-new="goals">Add goal</button></div>
+          <h2>Expense categories and budgets</h2>
+          <p>Custom categories added here can be selected when recording an expense.</p>
+          <div id="expenseBudgets"></div>
+          <div class="row">
+            <input id="newExpenseName" placeholder="New expense category" maxlength="80"
+              aria-label="New expense category">
+            <button type="button" data-new="custom">Add category</button>
+          </div>
+        </section>
+        <section>
+          <h2>Savings goals</h2>
+          <p>Track contributions to each goal separately from expenses.</p>
+          <div id="goalBudgets"></div>
+          <div class="row">
+            <input id="newGoalName" placeholder="New savings goal" maxlength="80" aria-label="New savings goal">
+            <button type="button" data-new="goals">Add goal</button>
+          </div>
         </section>
         <section>
           <h2>Backup and restore</h2><textarea id="backup" rows="5" aria-label="Backup text"></textarea>
@@ -111,7 +120,7 @@
       if (!data) $('auth').hidden = false;
     };
     const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-    let data, token = sessionStorage.getItem('token'), editing = null;
+    let data, token = sessionStorage.getItem('token'), editing = null, transactionKind = 'all';
     const now = new Date(), today = new Date(now - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
     $('month').value = today.slice(0, 7); F.date.value = today;
     $('currency').innerHTML = CURRENCIES.map(c => `<option>${c}</option>`).join('');
@@ -130,20 +139,22 @@
     const bar = (label, value, max, cls = '', cat = '') => `<div class="${cat ? 'pick' : ''}" data-cat="${esc(cat)}"><div class="row"><span>${esc(label)}</span><b>${money(value)}</b></div><div class="bar"><i class="${cls}" style="width:${max > 0 ? Math.min(100, Math.abs(value) / max * 100) : 0}%"></i></div></div>`;
     function render() {
       const s = data.settings, month = data.transactions.filter(t => t.date.startsWith($('month').value));
-      const r = summarise(month, s.budgets, s.monthlyBudget), expenses = [...EXPENSE, ...s.custom];
+      const r = summarise(month, s.budgets), expenses = [...EXPENSE, ...s.custom];
       $('currency').value = s.currency;
-      $('totals').innerHTML = [['Total income', money(r.income)], ['Total expenditure', money(r.spent)], ['Remaining balance', money(r.balance), r.balance < 0], ['Savings rate', r.rate === null ? 'No income yet' : +r.rate.toFixed(2) + '%', r.rate < 0], ['Put into savings goals', money(r.saved)], ['Over budget', r.over.map(esc).join(', ') || 'None', r.over.length]]
-        .map(([k, v, bad]) => `<dt>${k}</dt><dd class="${bad ? 'bad' : ''}">${v}</dd>`).join('');
-      $('monthlyBudget').value = s.monthlyBudget || '';
-      $('budgetRemaining').textContent = r.budgetRemaining === null ? 'Set a budget to get started' : money(r.budgetRemaining);
-      $('budgetSummary').textContent = s.monthlyBudget > 0
-        ? `${money(r.budgetUsed)} used of ${money(s.monthlyBudget)} this month`
-        : 'Expenses and savings reduce your budget for the selected month.';
-      const progress = s.monthlyBudget > 0 ? Math.min(100, r.budgetUsed / s.monthlyBudget * 100) : 0;
-      $('budgetProgress').classList.toggle('is-over', r.budgetRemaining !== null && r.budgetRemaining < 0);
-      $('budgetProgress').querySelector('i').style.width = `${progress}%`;
-      $('budgetProgress').setAttribute('aria-valuenow', String(Math.round(progress)));
-      $('budgetProgress').setAttribute('aria-valuetext', $('budgetSummary').textContent);
+      $('balanceAmount').textContent = money(r.balance);
+      $('balanceAmount').classList.toggle('is-negative', r.balance < 0);
+      $('balanceIncome').textContent = money(r.income);
+      $('balanceExpenses').textContent = money(r.spent);
+      $('totals').innerHTML = `<div class="summary-cards">
+        <article class="summary-card income-card"><h3>Income</h3><p>${money(r.income)}</p></article>
+        <article class="summary-card expense-card"><h3>Expenses</h3><p>${money(r.spent)}</p></article>
+        <article class="summary-card savings-card"><h3>Savings</h3><p>${money(r.saved)}</p></article>
+      </div>
+      <dl class="summary-details">
+        <dt>Remaining balance</dt><dd class="${r.balance < 0 ? 'bad' : ''}">${money(r.balance)}</dd>
+        <dt>Savings rate</dt><dd class="${r.rate !== null && r.rate < 0 ? 'bad' : ''}">${r.rate === null ? 'No income yet' : +r.rate.toFixed(2) + '%'}</dd>
+        <dt>Over budget</dt><dd class="${r.over.length ? 'bad' : ''}">${r.over.map(esc).join(', ') || 'None'}</dd>
+      </dl>`;
       const top = Math.max(r.income, r.spent, Math.abs(r.balance));
       $('flow').innerHTML = bar('Income', r.income, top) + bar('Expenditure', r.spent, top, 'save') + bar('Balance', r.balance, top, r.balance < 0 ? 'bad' : '');
       const spent = expenses.filter(c => r.by[c]), max = Math.max(0, ...spent.map(c => r.by[c]));
@@ -156,11 +167,15 @@
       $('filter').innerHTML = '<option value="">All categories</option>' + [...INCOME, ...expenses, ...s.goals].map(c => `<option>${esc(c)}</option>`).join('');
       $('filter').value = filter;
       list(month);
-      $('budgets').innerHTML = [...expenses, ...s.goals].map(c => `<div class="row"><span>${esc(c)}</span><span class="row"><input type="number" min="0" step="0.01" data-budget="${esc(c)}" value="${s.budgets[c] || ''}" aria-label="Amount for ${esc(c)}">${EXPENSE.includes(c) ? '' : `<button data-drop="${esc(c)}">Remove</button>`}</span></div>`).join('');
+      $('expenseBudgets').innerHTML = expenses.map(c => `<div class="row list-entry"><span>${esc(c)}</span><span class="row"><input type="number" min="0" step="0.01" data-budget="${esc(c)}" value="${s.budgets[c] || ''}" aria-label="Monthly budget for ${esc(c)}">${EXPENSE.includes(c) ? '' : `<button type="button" data-drop="${esc(c)}">Remove</button>`}</span></div>`).join('');
+      $('goalBudgets').innerHTML = s.goals.map(c => `<div class="row list-entry"><span>${esc(c)}</span><span class="row"><input type="number" min="0" step="0.01" data-budget="${esc(c)}" value="${s.budgets[c] || ''}" aria-label="Savings target for ${esc(c)}"><button type="button" data-drop="${esc(c)}">Remove</button></span></div>`).join('') || '<p>No savings goals yet.</p>';
     }
     function list(month) {
       const f = $('filter').value;
-      $('list').innerHTML = month.filter(t => !f || t.category === f).sort((a, b) => b.date.localeCompare(a.date)).map(t => `<p class="row"><span>${esc(t.category)}<br><small>${t.date} ${esc(t.description)}</small></span><span><b>${money(t.amount)}</b><br><button data-edit="${t.id}">Edit</button> <button data-del="${t.id}">Delete</button></span></p>`).join('') || '<p>No transactions to show.</p>';
+      $('list').innerHTML = month.filter(t => (transactionKind === 'all' || t.kind === transactionKind) && (!f || t.category === f))
+        .sort((a, b) => b.date.localeCompare(a.date))
+        .map(t => `<p class="row transaction-row ${t.kind}"><span><b>${esc(t.category)}</b><br><small>${t.date} ${esc(t.description)}</small></span><span class="transaction-amount"><b>${t.kind === 'income' ? '+' : t.kind === 'saving' ? '↗ ' : '−'}${money(t.amount)}</b><br><button data-edit="${t.id}">Edit</button> <button data-del="${t.id}">Delete</button></span></p>`)
+        .join('') || '<p>No transactions to show.</p>';
     }
     const saveSettings = () => change('settings', 'PUT', data.settings, 'Saved.');
     F.onsubmit = e => {
@@ -169,21 +184,41 @@
         .then(() => { if (!$('msg').className) { $('month').value = F.date.value.slice(0, 7); F.reset(); render(); } });
     };
     F.onreset = () => { editing = null; $('formTitle').textContent = 'Add transaction'; setTimeout(() => F.date.value = today); };
-    $('month').onchange = $('filter').onchange = () => render();
+    $('month').onchange = () => render();
+    $('filter').onchange = () => list(data.transactions.filter(t => t.date.startsWith($('month').value)));
     $('currency').onchange = e => { data.settings.currency = e.target.value; saveSettings(); };
-    $('monthlyBudget').onchange = e => {
-      if (!e.target.reportValidity()) { e.target.value = data.settings.monthlyBudget || ''; return; }
-      data.settings.monthlyBudget = e.target.value === '' ? 0 : Number(e.target.value);
-      saveSettings();
-    };
-    $('budgets').onchange = e => { data.settings.budgets[e.target.dataset.budget] = Number(e.target.value); saveSettings(); };
+    const updateCategoryBudget = e => { data.settings.budgets[e.target.dataset.budget] = Number(e.target.value); saveSettings(); };
+    $('expenseBudgets').onchange = $('goalBudgets').onchange = updateCategoryBudget;
     $('app').onclick = e => {
       const d = e.target.closest('button,[data-cat]')?.dataset; if (!d) return;
       const s = data.settings;
-      if (d.cat) { $('filter').value = d.cat; render(); $('filter').scrollIntoView(); }
+      if (d.kind) {
+        transactionKind = d.kind;
+        $('filter').value = '';
+        $('transactionTabs').querySelectorAll('[data-kind]').forEach(button => {
+          button.setAttribute('aria-pressed', String(button.dataset.kind === transactionKind));
+        });
+        list(data.transactions.filter(t => t.date.startsWith($('month').value)));
+      }
+      if (d.cat) {
+        transactionKind = 'expense';
+        $('filter').value = d.cat;
+        $('transactionTabs').querySelectorAll('[data-kind]').forEach(button => {
+          button.setAttribute('aria-pressed', String(button.dataset.kind === transactionKind));
+        });
+        list(data.transactions.filter(t => t.date.startsWith($('month').value)));
+        $('filter').scrollIntoView();
+      }
       if (d.edit) { const t = data.transactions.find(x => x.id === d.edit); editing = t.id; F.cat.value = t.kind + '|' + t.category; F.amount.value = t.amount; F.date.value = t.date; F.description.value = t.description; $('formTitle').textContent = 'Edit transaction'; F.scrollIntoView(); }
       if (d.del && confirm('Delete this transaction?')) change('transactions/' + d.del, 'DELETE', null, 'Deleted.');
-      if (d.new) { const n = $('newName').value.trim(); if (!n || [...INCOME, ...EXPENSE, ...s.custom, ...s.goals].includes(n)) return say('Enter a new, unused name.', true); s[d.new].push(n); $('newName').value = ''; saveSettings(); }
+      if (d.new) {
+        const input = $(d.new === 'custom' ? 'newExpenseName' : 'newGoalName');
+        const n = input.value.trim();
+        if (!n || [...INCOME, ...EXPENSE, ...s.custom, ...s.goals].includes(n)) return say('Enter a new, unused name.', true);
+        s[d.new].push(n);
+        input.value = '';
+        saveSettings();
+      }
       if (d.drop) { if (data.transactions.some(t => t.category === d.drop)) return say('Delete or move its transactions first.', true); s.custom = s.custom.filter(x => x !== d.drop); s.goals = s.goals.filter(x => x !== d.drop); delete s.budgets[d.drop]; saveSettings(); }
     };
     $('copy').onclick = () => run(async () => { $('backup').value = JSON.stringify({ version: 1, ...data }); $('backup').select(); await navigator.clipboard.writeText($('backup').value); }, 'Backup copied.');
